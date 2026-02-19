@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>⚡ Pokélor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet"/>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0a1a;--surf:#12122a;--card:#1a1a3a;--bdr:#3a3a6a;
+  --acc:#ffcc00;--grn:#44ff88;--red:#ff4466;--blu:#44aaff;--pur:#cc44ff;
+  --txt:#e8e8ff;--mut:#888aaa;
+  --fs:clamp(8px,2.2vw,14px);
+  --fxs:clamp(6px,1.6vw,10px);
+  --btn-p:clamp(8px,2vw,12px) clamp(10px,2.5vw,18px);
+}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:'Press Start 2P',monospace;font-size:var(--fs);overflow-x:hidden}
+img{image-rendering:pixelated;display:block}
+button{font-family:'Press Start 2P',monospace;cursor:pointer;border:none;outline:none}
+
+/* SCREENS */
+.scr{display:none;min-height:100vh;max-width:720px;margin:0 auto;padding:12px}
+.scr.on{display:block}
+
+/* TITLE */
+.title{font-size:clamp(18px,5vw,32px);color:var(--acc);text-align:center;padding:24px 0 6px;text-shadow:3px 3px 0 #000}
+.sub{font-size:var(--fxs);color:var(--mut);text-align:center;margin-bottom:20px}
+
+/* CARDS */
+.card{background:var(--card);border:2px solid var(--bdr);padding:12px;margin-bottom:10px}
+.sec{font-size:var(--fxs);color:var(--mut);margin-bottom:8px;letter-spacing:1px}
+
+/* INPUTS */
+input[type=text]{background:var(--surf);border:2px solid var(--bdr);color:var(--txt);
+  font-family:'Press Start 2P',monospace;font-size:var(--fs);padding:8px 10px;width:100%;outline:none}
+input:focus{border-color:var(--acc)}
+
+/* BUTTONS */
+.btn{padding:var(--btn-p);border:2px solid;font-size:var(--fxs);box-shadow:2px 2px 0 #000;
+  background:transparent;transition:transform .1s;letter-spacing:.5px}
+.btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #000}
+.btn:disabled{opacity:.3;cursor:not-allowed;pointer-events:none}
+.by{color:var(--acc);border-color:var(--acc)}.by:hover{background:rgba(255,204,0,.1)}
+.bg{color:var(--grn);border-color:var(--grn)}.bg:hover{background:rgba(68,255,136,.1)}
+.br{color:var(--red);border-color:var(--red)}.br:hover{background:rgba(255,68,102,.1)}
+.bb{color:var(--blu);border-color:var(--blu)}.bb:hover{background:rgba(68,170,255,.1)}
+.bp{color:var(--pur);border-color:var(--pur)}.bp:hover{background:rgba(204,68,255,.1)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* STARTER */
+.sg{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.sc{background:var(--card);border:2px solid var(--bdr);padding:10px;text-align:center;cursor:pointer;min-width:90px}
+.sc:hover,.sc.sel{border-color:var(--acc)}
+.sc img{width:clamp(56px,14vw,80px);height:clamp(56px,14vw,80px);margin:0 auto}
+.sc .sn{font-size:6px;color:var(--acc);margin-top:4px}
+
+/* HUD */
+.hud{display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:6px 10px;background:var(--surf);border-bottom:2px solid var(--bdr);
+  position:sticky;top:0;z-index:100;font-size:var(--fxs)}
+.hud-name{color:var(--grn);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud-coins{color:var(--acc)}
+.hud-room{color:var(--mut);font-size:6px}
+
+/* TABS */
+.tabs{display:flex;overflow-x:auto;border-bottom:2px solid var(--bdr);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{font-size:6px;padding:8px 10px;color:var(--mut);background:transparent;
+  border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;flex-shrink:0}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+.tc{display:none}.tc.on{display:block}
+
+/* HP BARS */
+.hpw{margin:4px 0}
+.hpl{font-size:6px;color:var(--mut);margin-bottom:2px}
+.hb{background:#000;border:1px solid var(--bdr);height:10px}
+.hf{height:100%;transition:width .3s;background:var(--grn)}
+.hf.y{background:var(--acc)}.hf.r{background:var(--red)}
+.xbb{background:#000;border:1px solid var(--bdr);height:5px;margin-top:2px}
+.xbf{height:100%;background:var(--blu);transition:width .3s}
+
+/* ROOM */
+.codebox{font-size:clamp(16px,4vw,24px);color:var(--acc);text-align:center;
+  padding:12px;background:var(--surf);border:2px solid var(--bdr);letter-spacing:4px;margin:6px 0}
+.plist{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.prow{display:flex;align-items:center;gap:8px;padding:8px;background:var(--surf);border:2px solid var(--bdr)}
+.prow.you{border-color:var(--grn)}
+.prow img{width:36px;height:36px}
+
+/* ARENA */
+.arena{display:flex;justify-content:space-between;align-items:flex-end;
+  background:linear-gradient(180deg,#0d1f0d 0%,#05100a 100%);
+  border:2px solid var(--bdr);padding:16px 12px;min-height:200px}
+.bside{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;flex:1}
+.bname{font-size:6px;color:var(--acc);margin-bottom:4px}
+.bside img.raid-sprite{width:clamp(100px,25vw,160px);height:clamp(100px,25vw,160px)}
+.bside img.norm-sprite{width:clamp(72px,18vw,120px);height:clamp(72px,18vw,120px)}
+.binfo{width:100%;max-width:160px}
+
+/* BATTLE LOG */
+.log{background:var(--surf);border:2px solid var(--bdr);
+  padding:8px;height:clamp(80px,20vw,110px);overflow-y:auto;font-size:var(--fxs);line-height:1.6}
+.log p{margin:0}.log p.last{color:var(--acc)}
+
+/* ACTION TABS */
+.atabs{display:flex;overflow-x:auto;border-bottom:2px solid var(--bdr);margin-bottom:8px;scrollbar-width:none}
+.atabs::-webkit-scrollbar{display:none}
+.atab{font-size:6px;padding:7px 9px;color:var(--mut);background:transparent;
+  border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;flex-shrink:0}
+.atab.on{color:var(--acc);border-bottom-color:var(--acc)}
+.atc{display:none}.atc.on{display:block}
+
+/* MOVES GRID */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mv{font-size:6px;padding:8px 6px;border:2px solid var(--bdr);background:var(--surf);
+  color:var(--txt);cursor:pointer;text-align:left;line-height:1.5}
+.mv:hover{border-color:var(--acc)}.mv:disabled{opacity:.3;pointer-events:none}
+.mvpp{color:var(--mut);font-size:5px;display:block;margin-top:2px}
+
+/* ITEM GRIDS */
+.igrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.ibtn{font-size:6px;padding:8px 6px;border:2px solid var(--bdr);background:var(--surf);
+  color:var(--txt);cursor:pointer;text-align:left;line-height:1.5}
+.ibtn:hover{border-color:var(--grn)}.ibtn:disabled{opacity:.3;pointer-events:none}
+.cballs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cb{font-size:6px;padding:8px 10px;border:2px solid var(--bdr);background:var(--surf);color:var(--txt);cursor:pointer}
+.cb:hover{border-color:var(--acc)}.cb:disabled{opacity:.3;pointer-events:none}
+
+/* SWITCH */
+.swbtn{display:flex;align-items:center;gap:8px;width:100%;
+  font-size:6px;padding:8px;border:2px solid var(--bdr);background:var(--surf);
+  color:var(--txt);cursor:pointer;margin-bottom:5px;text-align:left}
+.swbtn:hover{border-color:var(--blu)}.swbtn:disabled{opacity:.3;pointer-events:none}
+.swbtn img{width:36px;height:36px;flex-shrink:0}
+
+/* TEAM GRID */
+.tgrid{display:flex;gap:8px;flex-wrap:wrap}
+.pkc{background:var(--surf);border:2px solid var(--bdr);padding:10px;text-align:center;
+  cursor:pointer;flex:0 0 clamp(100px,28vw,140px);transition:border-color .15s}
+.pkc:hover{border-color:var(--blu)}.pkc.act{border-color:var(--grn)}
+.pkc img{width:clamp(56px,14vw,80px);height:clamp(56px,14vw,80px);margin:0 auto}
+.pkc .kn{font-size:6px;color:var(--acc);margin:4px 0 2px}
+.pkc .kl{font-size:5px;color:var(--mut)}
+
+/* BAG (mochila) */
+.bag-pk-sel{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.bag-pk-sel::-webkit-scrollbar{display:none}
+.bpkbtn{display:flex;flex-direction:column;align-items:center;
+  border:2px solid var(--bdr);background:var(--surf);color:var(--txt);padding:6px;
+  cursor:pointer;font-size:5px;flex-shrink:0;min-width:70px}
+.bpkbtn:hover{border-color:var(--acc)}.bpkbtn.sel{border-color:var(--acc)}
+.bpkbtn img{width:40px;height:40px}
+.bag-items{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.bi{font-size:6px;padding:8px 6px;border:2px solid var(--bdr);background:var(--surf);
+  color:var(--txt);cursor:pointer;text-align:left;line-height:1.5}
+.bi:hover{border-color:var(--grn)}.bi:disabled{opacity:.3;pointer-events:none}
+
+/* SHOP */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.si{background:var(--surf);border:2px solid var(--bdr);padding:10px}
+.si .in{font-size:6px;color:var(--acc);margin-bottom:4px}
+.si .ic{font-size:12px;color:var(--acc);margin-bottom:3px}
+.si .id{font-size:5px;color:var(--mut);margin-bottom:8px}
+
+/* PVP LIST */
+.pvlist{display:flex;flex-direction:column;gap:6px}
+.pvrow{display:flex;align-items:center;gap:8px;padding:8px;background:var(--surf);border:2px solid var(--bdr)}
+.pvrow img{width:36px;height:36px}
+.pvrow .pvn{font-size:var(--fxs);flex:1}
+
+/* RAID OFFER */
+.raid-offer-box{background:var(--card);border:3px solid var(--pur);padding:16px;margin-bottom:10px}
+.raid-title{font-size:var(--fs);color:var(--pur);text-align:center;margin-bottom:10px}
+
+/* MODALS */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:500;padding:12px}
+.modal.on{display:flex}
+.mbox{background:var(--card);border:2px solid var(--pur);padding:16px;max-width:500px;width:100%}
+.mtitle{font-size:var(--fs);color:var(--pur);margin-bottom:12px;text-align:center}
+
+/* NOTIFS */
+#notif,#errBanner{position:fixed;bottom:16px;right:16px;z-index:700;
+  padding:10px 14px;font-size:6px;box-shadow:3px 3px 0 #000;display:none;max-width:280px}
+#notif{background:var(--card);border:2px solid var(--acc);color:var(--acc)}
+#errBanner{background:var(--card);border:2px solid var(--red);color:var(--red)}
+#chalNotif{position:fixed;bottom:70px;right:16px;z-index:600;
+  background:var(--card);border:2px solid var(--pur);padding:12px;display:none;font-size:6px}
+#raidNotif{position:fixed;top:60px;right:16px;z-index:600;
+  background:var(--card);border:2px solid var(--pur);padding:12px;display:none;font-size:6px}
+
+/* TYPE COLORS (border-left) */
+.tc-Fire{border-left:3px solid #ff6b35}
+.tc-Water{border-left:3px solid #44aaff}
+.tc-Grass{border-left:3px solid #44ff88}
+.tc-Electric{border-left:3px solid #ffcc00}
+.tc-Psychic{border-left:3px solid #ff44aa}
+.tc-Normal{border-left:3px solid #aaaacc}
+.tc-Ghost{border-left:3px solid #aa44cc}
+.tc-Dragon{border-left:3px solid #6644ff}
+.tc-Fighting{border-left:3px solid #cc5500}
+.tc-Poison{border-left:3px solid #aa44aa}
+.tc-Ground{border-left:3px solid #ddbb55}
+.tc-Flying{border-left:3px solid #88bbff}
+.tc-Rock{border-left:3px solid #bbaa66}
+.tc-Bug{border-left:3px solid #88cc22}
+.tc-Ice{border-left:3px solid #88ddff}
+.tc-Dark{border-left:3px solid #775544}
+.tc-Steel{border-left:3px solid #aaaacc}
+.tc-Fairy{border-left:3px solid #ff88cc}
+
+.badge{font-size:5px;padding:2px 5px;border:1px solid;display:inline-block}
+.bc{color:var(--mut);border-color:var(--mut)}.bu{color:var(--blu);border-color:var(--blu)}
+.bra{color:#ff6b35;border-color:#ff6b35}.be{color:var(--pur);border-color:var(--pur)}
+.bl{color:var(--acc);border-color:var(--acc)}
+.div{border:none;border-top:1px solid var(--bdr);margin:10px 0}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--surf)}::-webkit-scrollbar-thumb{background:var(--bdr)}
+</style>
+</head>
+<body>
+<div id="loginScr" class="scr on">
+  <div class="title">⚡ Pokélor</div>
+  <div class="sub">Multiplayer Pokémon Online</div>
+  <div class="card" style="max-width:420px;margin:0 auto">
+    <div class="sec">NOME DO TRAINER</div>
+    <input id="pName" type="text" placeholder="Seu nome..." maxlength="16"/>
+    <div class="sec" style="margin-top:14px">STARTER</div>
+    <div class="sg" id="starterGrid"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn by" onclick="doRegister()" style="flex:1">▶ COMEÇAR</button>
+    </div>
+    <hr class="div"/>
+    <button class="btn bb" onclick="doSolo()" style="width:100%">🎮 JOGAR SOLO</button>
+  </div>
+</div>
+
+<div id="lobbyScr" class="scr">
+  <div class="card">
+    <div class="sec">CRIAR SALA</div>
+    <button class="btn by" onclick="createRoom()">➕ CRIAR</button>
+    <hr class="div"/>
+    <div class="sec">ENTRAR EM SALA</div>
+    <div class="row" style="align-items:flex-end">
+      <div style="flex:1"><input id="joinCode" type="text" placeholder="CÓDIGO" maxlength="6" style="text-transform:uppercase"/></div>
+      <button class="btn bb" onclick="joinRoom()">ENTRAR</button>
+    </div>
+  </div>
+  <div id="roomPanel" style="display:none">
+    <div class="card">
+      <div class="sec">CÓDIGO</div>
+      <div class="codebox" id="codeDisplay">------</div>
+      <div class="sec">JOGADORES (<span id="pCount">0</span>/8)</div>
+      <div class="plist" id="pListEl"></div>
+      <div id="hostCtrl" style="display:none;margin-top:10px">
+        <button class="btn bg" onclick="startGame()" style="width:100%">▶▶ INICIAR</button>
+      </div>
+      <div id="waitMsg" style="display:none;color:var(--mut);font-size:var(--fxs);text-align:center;margin-top:8px">Aguardando host...</div>
+    </div>
+  </div>
+</div>
+
+<div id="gameScr" class="scr">
+  <div class="hud">
+    <span class="hud-name" id="hudName">Trainer</span>
+    <span class="hud-coins" id="hudCoins">💰0</span>
+    <span class="hud-room" id="hudRoom">Solo</span>
+  </div>
+  <div style="padding:10px">
+    <div class="tabs" id="mainTabs">
+      <button class="tab on" onclick="showTab('tWorld')">🌍 MUNDO</button>
+      <button class="tab" onclick="showTab('tTeam')">🎴 TIME</button>
+      <button class="tab" id="tabBag" onclick="showTab('tBag')">🎒 MOCHILA</button>
+      <button class="tab" onclick="showTab('tShop')">🛒 LOJA</button>
+      <button class="tab" onclick="showTab('tPvP')">⚔️ PVP</button>
+    </div>
+
+    <!-- MUNDO -->
+    <div id="tWorld" class="tc on">
+      <div id="worldView">
+        <div class="sec" style="margin-top:10px">🌿 ÁREA SELVAGEM</div>
+        <div class="card" style="text-align:center">
+          <p style="color:var(--mut);margin-bottom:12px;font-size:var(--fxs)">A grama balança ao redor...</p>
+          <div class="row" style="justify-content:center;gap:8px">
+            <button class="btn bg" id="encBtn" onclick="requestWild()">🌿 PROCURAR POKÉMON</button>
+            <button class="btn by" id="refreshBtn" onclick="doRefresh()" title="Resolver travamentos">🔄</button>
+          </div>
+          <div id="raidSection" style="display:none;margin-top:14px">
+            <hr class="div"/>
+            <button class="btn bp" onclick="requestRaidOffer()">⚔️ PROCURAR RAID!</button>
+          </div>
+        </div>
+        <div id="raidOfferBox" style="display:none" class="raid-offer-box">
+          <div class="raid-title">⚔️ RAID DISPONÍVEL!</div>
+          <div id="raidOfferContent"></div>
+          <div class="row" style="margin-top:10px;gap:8px">
+            <button class="btn bg" onclick="acceptRaidSolo()" style="flex:1">🗡️ SOLO</button>
+            <button class="btn bp" id="inviteAllBtn" onclick="acceptRaidMulti()" style="flex:1">👥 CONVIDAR TODOS</button>
+            <button class="btn br" onclick="declineRaid()" style="flex:1">✕ RECUSAR</button>
+          </div>
+        </div>
+      </div>
+      <div id="battleView" style="display:none">
+        <div class="arena" id="arena">
+          <!-- Meu pokemon ESQUERDA -->
+          <div class="bside" id="mySide">
+            <img id="mySprite" class="norm-sprite" src="" alt=""/>
+            <div class="binfo">
+              <div class="bname" id="myBName">---</div>
+              <div class="hpw">
+                <div class="hpl" id="myHpLbl">HP</div>
+                <div class="hb"><div class="hf" id="myHpBar" style="width:100%"></div></div>
+              </div>
+              <div class="xbb"><div class="xbf" id="myXpBar" style="width:0%"></div></div>
+            </div>
+          </div>
+          <!-- Wild DIREITA -->
+          <div class="bside" id="wildSide">
+            <img id="wildSprite" class="norm-sprite" src="" alt=""/>
+            <div class="binfo">
+              <div class="bname" id="wildBName">???</div>
+              <div class="hpw">
+                <div class="hpl" id="wildHpLbl">HP</div>
+                <div class="hb"><div class="hf" id="wildHpBar" style="width:100%"></div></div>
+              </div>
+              <span id="wildBadge"></span>
+            </div>
+          </div>
+        </div>
+        <div class="log" id="battleLog"></div>
+        <div class="card">
+          <div class="atabs">
+            <button class="atab on" onclick="showATab('atk')">⚔️ ATACAR</button>
+            <button class="atab" onclick="showATab('cap')">⚪ CAPTURAR</button>
+            <button class="atab" onclick="showATab('itm')">🎒 ITENS</button>
+            <button class="atab" onclick="showATab('swt')">🔄 TROCAR</button>
+            <button class="atab" onclick="doFlee()" style="color:var(--blu)">🏃 FUGIR</button>
+          </div>
+          <div class="atc on" id="atk"><div class="mgrid" id="movesGrid"></div></div>
+          <div class="atc" id="cap"><div class="cballs" id="ballsGrid"></div></div>
+          <div class="atc" id="itm"><div class="igrid" id="itemsPanel"></div></div>
+          <div class="atc" id="swt"><div id="switchPanel"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIME -->
+    <div id="tTeam" class="tc">
+      <div class="sec" style="margin-top:10px">🎴 SEU TIME</div>
+      <div class="tgrid" id="teamGrid"></div>
+    </div>
+
+    <!-- MOCHILA -->
+    <div id="tBag" class="tc">
+      <div class="sec" style="margin-top:10px">🎒 MOCHILA</div>
+      <div class="sec">Selecione o Pokémon alvo:</div>
+      <div class="bag-pk-sel" id="bagPkSel"></div>
+      <div class="bag-items" id="bagItems"></div>
+      <div id="bagMsg" style="color:var(--grn);font-size:6px;margin-top:8px;display:none"></div>
+    </div>
+
+    <!-- LOJA -->
+    <div id="tShop" class="tc">
+      <div class="sec" style="margin-top:10px">🛒 LOJA</div>
+      <div style="font-size:var(--fxs);margin-bottom:10px;color:var(--mut)">Moedas: <span style="color:var(--acc)" id="shopCoins">0</span></div>
+      <div class="sgrid" id="shopGrid"></div>
+    </div>
+
+    <!-- PVP -->
+    <div id="tPvP" class="tc">
+      <div class="sec" style="margin-top:10px">⚔️ PVP</div>
+      <p style="color:var(--mut);font-size:var(--fxs);margin-bottom:10px">Desafie jogadores na sala!</p>
+      <div class="pvlist" id="pvpList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PVP MODAL -->
+<div class="modal" id="pvpModal">
+  <div class="mbox">
+    <div class="mtitle">⚔️ BATALHA PVP</div>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div style="text-align:center;flex:1">
+        <img id="pvpMyS" style="width:72px;height:72px;margin:0 auto" src="" alt=""/>
+        <div id="pvpMyN" style="font-size:6px;color:var(--grn);margin-top:4px"></div>
+        <div class="hb" style="margin-top:4px"><div class="hf" id="pvpMyHp" style="width:100%"></div></div>
+      </div>
+      <div style="font-size:clamp(14px,3vw,20px);color:var(--pur);align-self:center;padding:0 8px">VS</div>
+      <div style="text-align:center;flex:1">
+        <img id="pvpOppS" style="width:72px;height:72px;margin:0 auto" src="" alt=""/>
+        <div id="pvpOppN" style="font-size:6px;color:var(--red);margin-top:4px"></div>
+        <div class="hb" style="margin-top:4px"><div class="hf" id="pvpOppHp" style="width:100%"></div></div>
+      </div>
+    </div>
+    <div class="log" id="pvpLog" style="height:70px;margin-bottom:8px"></div>
+    <div class="mgrid" id="pvpMoves" style="margin-bottom:8px"></div>
+    <button class="btn br" id="pvpClose" onclick="closePvp()" style="display:none;width:100%">FECHAR</button>
+  </div>
+</div>
+
+<!-- RAID BATTLE MODAL -->
+<div class="modal" id="raidModal">
+  <div class="mbox">
+    <div class="mtitle" style="color:var(--pur)">⚔️ RAID BATTLE!</div>
+    <div style="text-align:center;margin-bottom:10px">
+      <img id="raidSprite" style="width:clamp(100px,25vw,160px);height:clamp(100px,25vw,160px);margin:0 auto;image-rendering:pixelated" src="" alt=""/>
+      <div id="raidName" style="font-size:var(--fxs);color:var(--pur);margin-top:6px"></div>
+      <div class="hb" style="margin-top:6px"><div class="hf" id="raidHpBar" style="width:100%"></div></div>
+      <div id="raidHpLbl" style="font-size:5px;color:var(--mut);margin-top:2px"></div>
+    </div>
+    <div style="text-align:center;margin-bottom:8px;font-size:6px;color:var(--grn)" id="raidAllies"></div>
+    <div class="log" id="raidLog" style="height:70px;margin-bottom:8px"></div>
+    <div class="mgrid" id="raidMoves" style="margin-bottom:8px"></div>
+    <div class="row" style="gap:6px">
+      <button class="btn br" onclick="doRaidFlee()" style="flex:1">🏃 FUGIR</button>
+      <button class="btn br" id="raidClose" onclick="closeRaid()" style="display:none;flex:1">FECHAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHALLENGE NOTIF -->
+<div id="chalNotif">
+  <div style="color:var(--pur);margin-bottom:8px"><span id="chalName">???</span> te desafia!</div>
+  <div class="row">
+    <button class="btn bg" onclick="acceptChal()">ACEITAR</button>
+    <button class="btn br" onclick="declineChal()">RECUSAR</button>
+  </div>
+</div>
+
+<!-- RAID INVITE NOTIF -->
+<div id="raidNotif">
+  <div style="color:var(--pur);margin-bottom:8px" id="raidInviteTxt">Raid!</div>
+  <div class="row">
+    <button class="btn bg" onclick="joinRaid()">ENTRAR</button>
+    <button class="btn br" onclick="document.getElementById('raidNotif').style.display='none'">IGNORAR</button>
+  </div>
+</div>
+
+<div id="notif"></div>
+<div id="errBanner"></div>
+
+<script>
+// ══ CONSTANTS ══
+const TC={Fire:'#ff6b35',Water:'#44aaff',Grass:'#44ff88',Electric:'#ffcc00',
+  Psychic:'#ff44aa',Normal:'#aaaacc',Ghost:'#aa44cc',Dragon:'#6644ff',
+  Fighting:'#cc5500',Poison:'#aa44aa',Ground:'#ddbb55',Flying:'#88bbff',
+  Rock:'#bbaa66',Bug:'#88cc22',Ice:'#88ddff',Dark:'#775544',Steel:'#aaaacc',Fairy:'#ff88cc'};
+const RAR={common:'bc',uncommon:'bu',rare:'bra',epic:'be',legendary:'bl'};
+const STARTERS=[{id:1,name:'Bulbasaur',type:'Grass'},{id:4,name:'Charmander',type:'Fire'},
+  {id:7,name:'Squirtle',type:'Water'},{id:25,name:'Pikachu',type:'Electric'}];
+const SPU=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+const SPB=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/${id}.png`;
+
+// ══ STATE ══
+let sock,G={
+  player:null,room:null,isHost:false,roomPlayers:[],shop:[],
+  selectedStarter:1,chalId:null,raidHostId:null,
+  inBattle:false,currentWild:null,locked:false,
+  bagPkIdx:0,wildTimer:null,
+};
+
+// ══ INIT ══
+window.onload=()=>{buildStarters();initSocket();};
+
+function buildStarters(){
+  document.getElementById('starterGrid').innerHTML=STARTERS.map(s=>`
+    <div class="sc ${s.id===G.selectedStarter?'sel':''}" id="sc_${s.id}" onclick="pickStarter(${s.id})">
+      <img src="${SPU(s.id)}" alt="${s.name}"/>
+      <div class="sn">${s.name}</div>
+    </div>`).join('');
+}
+function pickStarter(id){
+  G.selectedStarter=id;
+  document.querySelectorAll('.sc').forEach(c=>c.classList.remove('sel'));
+  document.getElementById('sc_'+id)?.classList.add('sel');
+}
+
+// ══ SOCKET ══
+function initSocket(){
+  sock=io({reconnection:true,reconnectionAttempts:Infinity,reconnectionDelay:1500,timeout:20000});
+
+  sock.on('connect',()=>{console.log('connected');});
+  sock.on('disconnect',()=>{G.locked=false;clearWildTimer();});
+
+  sock.on('registered',({player,shop})=>{
+    G.player=player;G.shop=shop||[];
+    showScr('lobbyScr');renderShop();notify('Bem-vindo, '+player.name+'!');
+  });
+
+  sock.on('roomCreated',({code})=>{
+    G.room=code;G.isHost=true;
+    document.getElementById('codeDisplay').textContent=code;
+    document.getElementById('roomPanel').style.display='block';
+    document.getElementById('hostCtrl').style.display='block';
+    document.getElementById('waitMsg').style.display='none';
+    notify('Sala '+code+' criada!');
+  });
+  sock.on('joinedRoom',({code})=>{
+    G.room=code;G.isHost=false;
+    document.getElementById('codeDisplay').textContent=code;
+    document.getElementById('roomPanel').style.display='block';
+    document.getElementById('hostCtrl').style.display='none';
+    document.getElementById('waitMsg').style.display='block';
+    notify('Entrou em '+code);
+  });
+  sock.on('roomUpdate',r=>{if(r)updateRoomUI(r);});
+  sock.on('gameStarted',()=>{showScr('gameScr');updateHud();renderTeam();renderShop();renderBag();renderPvpList();notify('🎮 Jogo iniciado!');});
+  sock.on('err',msg=>notify('⚠ '+msg));
+
+  // REFRESH
+  sock.on('refreshed',({player})=>{
+    G.player=player;G.inBattle=false;G.currentWild=null;G.locked=false;
+    clearWildTimer();endBattle();updateHud();renderTeam();renderBag();
+    notify('🔄 Atualizado! Pode procurar Pokémon.');
+  });
+
+  // WILD
+  sock.on('wildEncounter',({wild})=>{
+    clearWildTimer();G.currentWild=wild;G.inBattle=true;G.locked=false;
+    resetEncBtn();showBattle(wild);hideBagTab(true);
+  });
+  sock.on('battleResult',res=>{
+    clearWildTimer();G.locked=false;
+    if(res.messages)res.messages.forEach(m=>addLog(m,'battleLog'));
+    if(res.player){G.player=res.player;updateHud();renderBag();}
+    if(res.wild)G.currentWild=res.wild;
+    if(res.reset){cleanBattle();return;}
+    if(res.victory||res.caught||res.defeat||res.fled){
+      G.inBattle=false;G.currentWild=null;
+      if(res.raidAvailable)showRaidSection();
+      setTimeout(()=>{endBattle();hideBagTab(false);},1800);
+    }else if(res.needSwitch){
+      updateArena(G.currentWild);showATab('swt');renderSwitch();setLock(false);
+    }else{
+      if(G.currentWild)updateArena(G.currentWild);
+      setLock(false);
+    }
+    renderTeam();renderMoves();renderItems();renderBalls();renderSwitch();
+  });
+  sock.on('battleErr',msg=>{
+    clearWildTimer();G.locked=false;resetEncBtn();
+    if(G.inBattle){G.inBattle=false;G.currentWild=null;endBattle();hideBagTab(false);}
+    showErr(msg);
+  });
+
+  // SHOP
+  sock.on('shopResult',res=>{
+    if(res.error)return notify('⚠ '+res.error);
+    if(res.player){G.player=res.player;updateHud();renderTeam();renderShop();renderBag();}
+    if(res.msg)notify(res.msg);
+  });
+
+  // BAG
+  sock.on('bagResult',res=>{
+    const msg=document.getElementById('bagMsg');
+    if(res.error){msg.style.color='var(--red)';msg.textContent=res.error;msg.style.display='block';}
+    else{
+      if(res.player){G.player=res.player;updateHud();renderTeam();renderBag();}
+      msg.style.color='var(--grn)';msg.textContent=res.msg||'OK!';msg.style.display='block';
+    }
+    setTimeout(()=>msg.style.display='none',2500);
+  });
+
+  // RAID
+  sock.on('raidOffer',({wild})=>{showRaidOffer(wild);});
+  sock.on('raidDeclined',()=>{hideRaidOffer();document.getElementById('raidSection').style.display='none';});
+  sock.on('raidInvite',({hostId,hostName,wild})=>{
+    G.raidHostId=hostId;
+    document.getElementById('raidInviteTxt').textContent=`${hostName} iniciou uma Raid contra ${wild.name}!`;
+    document.getElementById('raidNotif').style.display='block';
+  });
+  sock.on('raidStart',({wild,solo})=>{
+    document.getElementById('raidNotif').style.display='none';
+    G.inBattle=true;G.locked=false;G.currentWild=wild;
+    hideBagTab(true);openRaidModal(wild);
+  });
+  sock.on('raidResult',res=>{
+    G.locked=false;
+    if(res.messages)res.messages.forEach(m=>addLog(m,'raidLog'));
+    if(res.player){G.player=res.player;updateHud();renderTeam();renderBag();}
+    if(res.wild){
+      G.currentWild=res.wild;
+      document.getElementById('raidHpLbl').textContent=`HP ${res.wild.currentHp}/${res.wild.maxHp}`;
+      setBar('raidHpBar',(res.wild.currentHp/res.wild.maxHp)*100);
+    }
+    if(res.won||res.defeat||res.fled){
+      G.inBattle=false;G.currentWild=null;
+      document.querySelectorAll('#raidMoves button').forEach(b=>b.disabled=true);
+      document.getElementById('raidClose').style.display='block';
+      setTimeout(()=>{hideBagTab(false);renderTeam();},500);
+    }
+  });
+
+  // PVP
+  sock.on('pvpChallenge',({challengerId,challengerName})=>{
+    G.chalId=challengerId;
+    document.getElementById('chalName').textContent=challengerName;
+    document.getElementById('chalNotif').style.display='block';
+  });
+  sock.on('pvpStart',({opponent})=>{G.inBattle=true;hideBagTab(true);openPvpModal(opponent);});
+  sock.on('pvpUpdate',({myPk,oppPk,message})=>{
+    addLog(message,'pvpLog');
+    if(myPk)setBar('pvpMyHp',(myPk.currentHp/myPk.maxHp)*100);
+    if(oppPk)setBar('pvpOppHp',(oppPk.currentHp/oppPk.maxHp)*100);
+    document.querySelectorAll('#pvpMoves button').forEach(b=>b.disabled=false);
+  });
+  sock.on('pvpResult',({won,messages,player})=>{
+    G.inBattle=false;if(player){G.player=player;updateHud();renderTeam();renderBag();}
+    messages.forEach(m=>addLog(m,'pvpLog'));
+    document.querySelectorAll('#pvpMoves button').forEach(b=>b.disabled=true);
+    document.getElementById('pvpClose').style.display='block';
+    setTimeout(()=>hideBagTab(false),500);
+  });
+}
+
+// ══ REGISTER / ROOM ══
+function doRegister(){
+  const n=document.getElementById('pName').value.trim();
+  if(!n)return notify('Digite seu nome!');
+  sock.emit('register',{name:n,starterId:G.selectedStarter});
+}
+function doSolo(){
+  const n=document.getElementById('pName').value.trim();
+  if(!n)return notify('Digite seu nome!');
+  sock.once('registered',()=>{sock.emit('createRoom');sock.once('roomCreated',()=>sock.emit('startGame'));});
+  sock.emit('register',{name:n,starterId:G.selectedStarter});
+}
+function createRoom(){sock.emit('createRoom');}
+function joinRoom(){
+  const c=document.getElementById('joinCode').value.trim().toUpperCase();
+  if(!c)return notify('Digite o código!');
+  sock.emit('joinRoom',{code:c});
+}
+function startGame(){sock.emit('startGame');}
+function updateRoomUI(r){
+  G.roomPlayers=r.players||[];
+  document.getElementById('pCount').textContent=r.players.length;
+  document.getElementById('pListEl').innerHTML=r.players.map(p=>`
+    <div class="prow ${p.id===sock.id?'you':''}">
+      <div style="flex:1;font-size:6px">${p.name}${p.id===sock.id?' (VOCÊ)':''}${p.id===r.host?' ★':''}</div>
+    </div>`).join('');
+  renderPvpList();
+}
+
+// ══ REFRESH ══
+function doRefresh(){
+  G.locked=false;clearWildTimer();
+  sock.emit('refreshState');
+  resetEncBtn();
+}
+
+// ══ WILD ══
+let _wildT=null;
+function clearWildTimer(){clearTimeout(_wildT);_wildT=null;}
+function resetEncBtn(){
+  const b=document.getElementById('encBtn');
+  b.disabled=false;b.textContent='🌿 PROCURAR POKÉMON';
+}
+
+function requestWild(){
+  if(G.locked||G.inBattle)return;
+  const pk=G.player?.pokemon[G.player.activePokemonIndex];
+  if(!pk||pk.currentHp<=0)return showErr('Pokémon ativo desmaiou! Use Revive na Mochila.');
+  if(!G.player.pokemon.some(x=>x.currentHp>0))return showErr('Todos desmaiaram! Use Revive na Mochila.');
+  G.locked=true;
+  const b=document.getElementById('encBtn');
+  b.disabled=true;b.textContent='...Procurando...';
+  // Esconde botão raid ao procurar pokémon normal (considera como "recusar raid")
+  document.getElementById('raidSection').style.display='none';
+  document.getElementById('raidOfferBox').style.display='none';
+  if(G.player)G.player.raidAvailable=false;
+  sock.emit('requestWild');
+  // Timeout anti-freeze: 10s
+  clearWildTimer();
+  _wildT=setTimeout(()=>{
+    if(!G.inBattle){G.locked=false;resetEncBtn();notify('⚠ Sem resposta. Tente novamente ou clique 🔄');}
+  },10000);
+}
+
+function showBattle(wild){
+  document.getElementById('worldView').style.display='none';
+  document.getElementById('battleView').style.display='block';
+  document.getElementById('battleLog').innerHTML='';
+  // Sprite size normal
+  document.getElementById('mySprite').className='norm-sprite';
+  document.getElementById('wildSprite').className='norm-sprite';
+  updateArena(wild);
+  addLog(`Um ${wild.name} selvagem (Nv.${wild.level}) apareceu!`,'battleLog');
+  renderMoves();renderBalls();renderItems();renderSwitch();
+  showATab('atk');setLock(false);
+}
+
+function updateArena(wild){
+  if(!G.player||!wild)return;
+  const pk=G.player.pokemon[G.player.activePokemonIndex];
+  if(pk){
+    document.getElementById('mySprite').src=SPB(pk.id);
+    document.getElementById('myBName').textContent=`${pk.name} Lv${pk.level}`;
+    document.getElementById('myHpLbl').textContent=`${pk.currentHp}/${pk.maxHp}`;
+    setBar('myHpBar',(pk.currentHp/pk.maxHp)*100);
+    document.getElementById('myXpBar').style.width=Math.min(100,pk.xp/(pk.level*pk.level*12)*100)+'%';
+  }
+  document.getElementById('wildSprite').src=SPU(wild.id);
+  document.getElementById('wildBName').textContent=`${wild.name} Lv${wild.level}`;
+  document.getElementById('wildHpLbl').textContent=`${wild.currentHp}/${wild.maxHp}`;
+  setBar('wildHpBar',(wild.currentHp/wild.maxHp)*100);
+  document.getElementById('wildBadge').innerHTML=`<span class="badge ${RAR[wild.rarity]||'bc'}">${wild.rarity}</span>`;
+}
+
+function setBar(id,pct){
+  const el=document.getElementById(id);if(!el)return;
+  pct=Math.max(0,Math.min(100,pct));el.style.width=pct+'%';
+  el.classList.remove('y','r');
+  if(pct<25)el.classList.add('r');else if(pct<50)el.classList.add('y');
+}
+
+function renderMoves(){
+  if(!G.player)return;
+  const pk=G.player.pokemon[G.player.activePokemonIndex];
+  const g=document.getElementById('movesGrid');if(!g)return;
+  if(!pk){g.innerHTML='';return;}
+  g.innerHTML=pk.moves.map((m,i)=>`
+    <button class="mv tc-${m.type}" ${(!m.pp||G.locked)?'disabled':''} onclick="doMove(${i})">
+      ${m.name}<br><span style="color:${TC[m.type]||'#aaa'};font-size:5px">${m.type}</span>
+      <span class="mvpp">PP ${m.pp}/${m.maxPp}</span>
+    </button>`).join('');
+}
+function renderBalls(){
+  if(!G.player)return;
+  const g=document.getElementById('ballsGrid');if(!g)return;
+  const balls=[{k:'pokeball',n:'⚪ Poké Ball'},{k:'greatball',n:'🔵 Great Ball'},
+    {k:'ultraball',n:'⚫ Ultra Ball'},{k:'masterball',n:'🟣 Master Ball'}];
+  g.innerHTML=balls.map(b=>`<button class="cb" ${(!G.player.items[b.k]||G.locked)?'disabled':''} onclick="doCapture('${b.k}')">${b.n}(${G.player.items[b.k]||0})</button>`).join('');
+}
+function renderItems(){
+  if(!G.player)return;
+  const g=document.getElementById('itemsPanel');if(!g)return;
+  const its=[{k:'potion',n:'Potion +20HP'},{k:'superpotion',n:'Super +50HP'},
+    {k:'hyperpotion',n:'Hyper +100HP'},{k:'fullheal',n:'Full Heal'},
+    {k:'elixir',n:'Elixir(PP)'},{k:'xpboost',n:'XP Boost'}];
+  g.innerHTML=its.map(it=>`<button class="ibtn" ${(!G.player.items[it.k]||G.locked)?'disabled':''} onclick="doItem('${it.k}')">${it.n}(${G.player.items[it.k]||0})</button>`).join('');
+}
+function renderSwitch(){
+  if(!G.player)return;
+  const g=document.getElementById('switchPanel');if(!g)return;
+  g.innerHTML=G.player.pokemon.map((pk,i)=>{
+    const isA=i===G.player.activePokemonIndex,dead=pk.currentHp<=0;
+    return `<button class="swbtn" ${(isA||dead||G.locked)?'disabled':''} onclick="doSwitch(${i})">
+      <img src="${SPU(pk.id)}" width="36" height="36"/>
+      <span>${pk.name} Lv${pk.level} ${pk.currentHp}/${pk.maxHp}HP${isA?' ★':dead?' ✕':''}</span>
+    </button>`;
+  }).join('');
+}
+
+function setLock(v){
+  G.locked=v;renderMoves();renderBalls();renderItems();renderSwitch();
+}
+
+function doMove(i){if(G.locked)return;setLock(true);sock.emit('battleAction',{action:'attack',mi:i});}
+function doCapture(bk){if(G.locked)return;setLock(true);sock.emit('battleAction',{action:'capture',item:bk});}
+function doItem(ik){if(G.locked)return;setLock(true);sock.emit('battleAction',{action:'useItem',item:ik});}
+function doSwitch(i){if(G.locked)return;setLock(true);sock.emit('battleAction',{action:'switch',item:i});}
+function doFlee(){if(G.locked)return;setLock(true);sock.emit('battleAction',{action:'flee'});}
+
+function cleanBattle(){
+  G.inBattle=false;G.currentWild=null;G.locked=false;clearWildTimer();endBattle();hideBagTab(false);
+}
+function endBattle(){
+  G.locked=false;clearWildTimer();resetEncBtn();
+  document.getElementById('worldView').style.display='block';
+  document.getElementById('battleView').style.display='none';
+  document.getElementById('battleLog').innerHTML='';
+  renderTeam();
+  // Mostra raid section se disponível
+  if(G.player?.raidAvailable)showRaidSection();
+}
+
+function addLog(msg,logId='battleLog'){
+  const log=document.getElementById(logId);if(!log)return;
+  log.querySelectorAll('p.last').forEach(p=>p.classList.remove('last'));
+  const p=document.createElement('p');p.textContent='▶ '+msg;p.className='last';
+  log.appendChild(p);log.scrollTop=log.scrollHeight;
+}
+
+// ══ TEAM ══
+function renderTeam(){
+  if(!G.player)return;
+  const g=document.getElementById('teamGrid');if(!g)return;
+  g.innerHTML=G.player.pokemon.map((pk,i)=>{
+    const hp=pk.currentHp/pk.maxHp*100,xp=Math.min(100,pk.xp/(pk.level*pk.level*12)*100);
+    const isA=i===G.player.activePokemonIndex;
+    return `<div class="pkc ${isA?'act':''}" onclick="setActive(${i})">
+      <img src="${SPU(pk.id)}" style="width:clamp(56px,14vw,80px);height:clamp(56px,14vw,80px);margin:0 auto" alt="${pk.name}"/>
+      <div class="kn">${pk.name}</div>
+      <div class="kl">Lv.${pk.level}</div>
+      <div class="hpw">
+        <div class="hpl">${pk.currentHp}/${pk.maxHp}</div>
+        <div class="hb"><div class="hf ${hp<25?'r':hp<50?'y':''}" style="width:${hp}%"></div></div>
+      </div>
+      <div class="xbb"><div class="xbf" style="width:${xp}%"></div></div>
+      ${isA?'<div style="font-size:5px;color:var(--grn);margin-top:4px">★ ATIVO</div>':''}
+      ${pk.currentHp<=0?'<div style="font-size:5px;color:var(--red);margin-top:4px">✕ DESMAIADO</div>':''}
+    </div>`;
+  }).join('');
+}
+function setActive(i){
+  if(!G.player||G.inBattle)return;
+  const pk=G.player.pokemon[i];
+  if(!pk||pk.currentHp<=0)return showErr('Pokémon desmaiado!');
+  G.player.activePokemonIndex=i;renderTeam();updateHud();renderBag();
+}
+
+// ══ BAG (MOCHILA) ══
+function renderBag(){
+  if(!G.player)return;
+  // Pokémon selector
+  const sel=document.getElementById('bagPkSel');if(!sel)return;
+  sel.innerHTML=G.player.pokemon.map((pk,i)=>`
+    <button class="bpkbtn ${i===G.bagPkIdx?'sel':''}" onclick="selectBagPk(${i})">
+      <img src="${SPU(pk.id)}" width="40" height="40" alt="${pk.name}"/>
+      <span>${pk.name}</span>
+      <span style="color:${pk.currentHp<=0?'var(--red)':'var(--grn)'}">${pk.currentHp<=0?'✕':'✓'}</span>
+    </button>`).join('');
+  // Items
+  const items=[
+    {k:'potion',n:'Potion +20HP'},{k:'superpotion',n:'Super +50HP'},
+    {k:'hyperpotion',n:'Hyper +100HP'},{k:'fullheal',n:'Full Heal (todos)'},
+    {k:'revive',n:'Revive 50%HP'},{k:'fullrevive',n:'Full Revive 100%HP'},
+    {k:'elixir',n:'Elixir (PP)'},{k:'xpboost',n:'XP Boost'},
+  ];
+  document.getElementById('bagItems').innerHTML=items.map(it=>`
+    <button class="bi" ${!G.player.items[it.k]?'disabled':''} onclick="useBagItem('${it.k}')">
+      ${it.n}<br><span style="color:var(--acc);font-size:5px">x${G.player.items[it.k]||0}</span>
+    </button>`).join('');
+}
+function selectBagPk(i){G.bagPkIdx=i;renderBag();}
+function useBagItem(item){sock.emit('useBagItem',{item,pkIdx:G.bagPkIdx});}
+
+function hideBagTab(hide){
+  const t=document.getElementById('tabBag');
+  t.style.display=hide?'none':'';
+  if(hide&&document.getElementById('tBag').classList.contains('on'))showTab('tWorld');
+}
+
+// ══ RAID ══
+function showRaidSection(){
+  if(G.player)G.player.raidAvailable=true;
+  document.getElementById('raidSection').style.display='block';
+}
+function requestRaidOffer(){
+  // Esconder seção enquanto oferece
+  sock.emit('requestRaidOffer');
+}
+function showRaidOffer(wild){
+  document.getElementById('raidSection').style.display='none';
+  const box=document.getElementById('raidOfferBox');
+  const c=document.getElementById('raidOfferContent');
+  const rarity=wild.rarity||'rare';
+  c.innerHTML=`
+    <div style="text-align:center;margin-bottom:10px">
+      <img src="${SPU(wild.id)}" style="width:clamp(80px,20vw,120px);height:clamp(80px,20vw,120px);margin:0 auto;image-rendering:pixelated" alt="${wild.name}"/>
+      <div style="font-size:var(--fxs);color:var(--pur);margin-top:6px">${wild.name} Lv.${wild.level} <span class="badge ${RAR[rarity]||'bra'}">${rarity}</span></div>
+      <div style="font-size:5px;color:var(--mut);margin-top:4px">HP:${wild.maxHp} ATK:${wild.atk} DEF:${wild.def}</div>
+    </div>`;
+  // Esconde convidar todos se não há sala
+  document.getElementById('inviteAllBtn').style.display=G.room?'block':'none';
+  box.style.display='block';
+}
+function hideRaidOffer(){document.getElementById('raidOfferBox').style.display='none';}
+function acceptRaidSolo(){hideRaidOffer();sock.emit('startRaid',{solo:true});}
+function acceptRaidMulti(){hideRaidOffer();sock.emit('startRaid',{solo:false});}
+function declineRaid(){hideRaidOffer();sock.emit('declineRaid');}
+
+function openRaidModal(wild){
+  document.getElementById('raidSprite').src=SPU(wild.id);
+  // Sprite maior na raid
+  document.getElementById('raidSprite').style.width='clamp(100px,25vw,160px)';
+  document.getElementById('raidSprite').style.height='clamp(100px,25vw,160px)';
+  document.getElementById('raidName').textContent=wild.name+' Lv.'+wild.level+' [RAID]';
+  setBar('raidHpBar',100);
+  document.getElementById('raidHpLbl').textContent=`HP ${wild.maxHp}/${wild.maxHp}`;
+  document.getElementById('raidLog').innerHTML='';
+  document.getElementById('raidClose').style.display='none';
+  renderRaidMoves();
+  document.getElementById('raidModal').classList.add('on');
+}
+function renderRaidMoves(){
+  if(!G.player)return;
+  const pk=G.player.pokemon[G.player.activePokemonIndex];if(!pk)return;
+  document.getElementById('raidMoves').innerHTML=pk.moves.map((m,i)=>`
+    <button class="mv tc-${m.type}" onclick="doRaidMove(${i})">
+      ${m.name}<br><span style="color:${TC[m.type]||'#aaa'};font-size:5px">${m.type}</span>
+      <span class="mvpp">PP ${m.pp}/${m.maxPp}</span>
+    </button>`).join('');
+}
+function doRaidMove(i){
+  if(G.locked)return;G.locked=true;
+  document.querySelectorAll('#raidMoves button').forEach(b=>b.disabled=true);
+  sock.emit('raidAction',{action:'attack',mi:i});
+}
+function doRaidFlee(){sock.emit('raidAction',{action:'flee'});closeRaid();}
+function closeRaid(){document.getElementById('raidModal').classList.remove('on');G.inBattle=false;G.locked=false;endBattle();hideBagTab(false);}
+
+function joinRaid(){
+  document.getElementById('raidNotif').style.display='none';
+  if(G.raidHostId)sock.emit('joinRaid',{hostId:G.raidHostId});
+}
+
+// ══ SHOP ══
+function renderShop(){
+  const g=document.getElementById('shopGrid');if(!g)return;
+  g.innerHTML=(G.shop.length?G.shop:[
+    {id:'pokeball',name:'Poké Ball',cost:50,desc:'Captura básica'},
+    {id:'greatball',name:'Great Ball',cost:150,desc:'1.5x captura'},
+    {id:'ultraball',name:'Ultra Ball',cost:300,desc:'2x captura'},
+    {id:'masterball',name:'Master Ball',cost:5000,desc:'100% captura!'},
+    {id:'potion',name:'Potion',cost:80,desc:'+20 HP'},
+    {id:'superpotion',name:'Super Potion',cost:200,desc:'+50 HP'},
+    {id:'hyperpotion',name:'Hyper Potion',cost:400,desc:'+100 HP'},
+    {id:'fullheal',name:'Full Heal',cost:700,desc:'Cura TOTAL'},
+    {id:'revive',name:'Revive',cost:100,desc:'Revive 50%HP'},
+    {id:'fullrevive',name:'Full Revive',cost:500,desc:'Revive HP cheio'},
+    {id:'elixir',name:'Elixir',cost:350,desc:'Restaura PP'},
+    {id:'xpboost',name:'XP Boost',cost:200,desc:'+200 XP'},
+  ]).map(it=>`
+    <div class="si">
+      <div class="in">${it.name}</div>
+      <div class="ic">💰${it.cost}</div>
+      <div class="id">${it.desc}</div>
+      <button class="btn by" onclick="buyItem('${it.id}')" style="font-size:5px;padding:7px 10px">COMPRAR</button>
+    </div>`).join('');
+  if(G.player)document.getElementById('shopCoins').textContent=G.player.coins;
+}
+function buyItem(id){sock.emit('buyItem',{itemId:id});}
+
+// ══ HUD ══
+function updateHud(){
+  if(!G.player)return;
+  const pk=G.player.pokemon[G.player.activePokemonIndex];
+  document.getElementById('hudName').textContent=G.player.name+(pk?` • ${pk.name} Lv${pk.level}`:'');
+  document.getElementById('hudCoins').textContent='💰'+G.player.coins;
+  document.getElementById('hudRoom').textContent=G.room?'Sala:'+G.room:'Solo';
+  document.getElementById('shopCoins').textContent=G.player.coins;
+  if(G.player.raidAvailable&&!G.inBattle)showRaidSection();
+}
+
+// ══ PVP ══
+function renderPvpList(){
+  const list=document.getElementById('pvpList');if(!list)return;
+  const others=G.roomPlayers.filter(p=>p.id!==sock.id);
+  if(!others.length){list.innerHTML='<p style="color:var(--mut);font-size:var(--fxs)">Nenhum outro jogador.</p>';return;}
+  list.innerHTML=others.map(p=>`
+    <div class="pvrow">
+      <span class="pvn">${p.name}</span>
+      <button class="btn bp" onclick="challengeP('${p.id}')" style="font-size:5px;padding:7px 10px">⚔ DESAFIAR</button>
+    </div>`).join('');
+}
+function challengeP(id){sock.emit('challengePlayer',{targetId:id});notify('Desafio enviado!');}
+function acceptChal(){document.getElementById('chalNotif').style.display='none';sock.emit('acceptPvp',{challengerId:G.chalId});}
+function declineChal(){document.getElementById('chalNotif').style.display='none';}
+
+function openPvpModal(opponent){
+  if(!G.player)return;
+  const myPk=G.player.pokemon[G.player.activePokemonIndex];
+  document.getElementById('pvpMyS').src=SPU(myPk.id);
+  document.getElementById('pvpMyN').textContent=myPk.name;
+  document.getElementById('pvpOppS').src=SPU(opponent.pokemon.id);
+  document.getElementById('pvpOppN').textContent=opponent.name+': '+opponent.pokemon.name;
+  setBar('pvpMyHp',100);setBar('pvpOppHp',100);
+  document.getElementById('pvpLog').innerHTML='';
+  document.getElementById('pvpClose').style.display='none';
+  document.getElementById('pvpMoves').innerHTML=myPk.moves.map((m,i)=>`
+    <button class="mv tc-${m.type}" onclick="pvpAtk(${i})">
+      ${m.name}<br><span style="color:${TC[m.type]||'#aaa'};font-size:5px">${m.type}</span>
+      <span class="mvpp">PP ${m.pp}/${m.maxPp}</span>
+    </button>`).join('');
+  document.getElementById('pvpModal').classList.add('on');
+}
+function pvpAtk(mi){
+  document.querySelectorAll('#pvpMoves button').forEach(b=>b.disabled=true);
+  sock.emit('pvpAction',{mi});
+}
+function closePvp(){document.getElementById('pvpModal').classList.remove('on');G.inBattle=false;hideBagTab(false);}
+
+// ══ UI HELPERS ══
+function showScr(id){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+function showTab(id){
+  document.querySelectorAll('.tc').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  const map={tWorld:0,tTeam:1,tBag:2,tShop:3,tPvP:4};
+  const idx=map[id];
+  if(idx!==undefined)document.querySelectorAll('.tab')[idx]?.classList.add('on');
+  if(id==='tTeam')renderTeam();
+  if(id==='tBag')renderBag();
+  if(id==='tShop')renderShop();
+  if(id==='tPvP')renderPvpList();
+}
+function showATab(id){
+  document.querySelectorAll('.atc').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.atab').forEach(t=>t.classList.remove('on'));
+  document.getElementById(id)?.classList.add('on');
+  const map={atk:0,cap:1,itm:2,swt:3};
+  const idx=map[id];
+  if(idx!==undefined)document.querySelectorAll('.atab')[idx]?.classList.add('on');
+}
+
+let _nt; function notify(msg){
+  const n=document.getElementById('notif');n.textContent=msg;n.style.display='block';
+  clearTimeout(_nt);_nt=setTimeout(()=>n.style.display='none',3000);
+}
+let _et; function showErr(msg){
+  const b=document.getElementById('errBanner');b.textContent=msg;b.style.display='block';
+  clearTimeout(_et);_et=setTimeout(()=>b.style.display='none',3500);
+}
+</script>
+</body>
+</html>
